@@ -2,11 +2,12 @@
  * 예린과 민국의 버킷리스트 - 구글 시트 저장용 Apps Script
  * 시트 열: A 번호(자동) | B 버킷리스트 | C 완료 | D 추가한 사람 | E 달성일 | F 메모
  */
+const SPREADSHEET_ID = '154NYiNL2zAtcMz5Hk2gf5Ei_tJzKzZ5irZl6aPdvt48';
 const SHEET_NAME = '버킷리스트';
 const FIRST_ROW = 2;
 
 function sheet_() {
-  return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  return SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
 }
 
 // B열에서 마지막으로 글이 있는 행 (A열 ARRAYFORMULA 때문에 getLastRow는 쓰지 않음)
