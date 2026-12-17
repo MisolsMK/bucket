@@ -80,8 +80,12 @@ function doPost(e) {
       sh.getRange(row, 5).setValue(done ? new Date() : '');
     } else if (req.action === 'delete') {
       sh.deleteRow(check());
-    } else if (req.action === 'memo') {
-      sh.getRange(check(), 6).setValue(clean(req.memo, 200));
+    } else if (req.action === 'edit') {
+      const row = check();
+      const newText = clean(req.newText, 80).trim();
+      if (!newText) throw new Error('empty');
+      sh.getRange(row, 2).setValue(newText);
+      sh.getRange(row, 6).setValue(clean(req.memo, 200));
     } else {
       throw new Error('unknown action');
     }

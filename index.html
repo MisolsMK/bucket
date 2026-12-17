@@ -46,6 +46,20 @@
   .add input:focus{border-color:var(--accent2)}
   .add button{background:var(--accent2);color:#fff;border:0;border-radius:12px;padding:0 18px;font-size:15px;font-weight:600}
   .add button:disabled{opacity:.4}
+  .body{cursor:pointer}
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .sheet-bg.open{display:flex}
+  .sheet{width:100%;max-width:560px;background:var(--card);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .sheet h2{font-size:16px;margin:0 0 12px}
+  .sheet label{display:block;font-size:12px;color:var(--sub);margin:10px 0 6px}
+  .sheet input,.sheet textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px;font-size:16px;font-family:inherit;outline:none}
+  .sheet textarea{min-height:70px;resize:vertical}
+  .sheet input:focus,.sheet textarea:focus{border-color:var(--accent2)}
+  .sheet .row{display:flex;gap:8px;margin-top:16px}
+  .sheet .row button{flex:1;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:600}
+  .btn-save{background:var(--accent2);color:#fff}
+  .btn-cancel{background:var(--line);color:var(--text)}
+  .btn-del{background:transparent;color:#f87171;border:1px solid #3a2a2a!important;flex:0 0 auto!important;padding:13px 16px!important}
   .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;font-size:13px;padding:8px 14px;border-radius:99px;opacity:0;transition:opacity .2s;pointer-events:none}
   .toast.show{opacity:1}
 </style>
@@ -70,6 +84,20 @@
   <form id="form">
     <input id="inp" placeholder="새 버킷리스트 추가" maxlength="80" autocomplete="off">
     <button id="addBtn" disabled>추가</button>
+  </form>
+</div>
+<div class="sheet-bg" id="sheetBg">
+  <form class="sheet" id="sheet">
+    <h2>버킷리스트 수정</h2>
+    <label for="editText">내용</label>
+    <input id="editText" maxlength="80" autocomplete="off">
+    <label for="editMemo">메모 (장소, 날짜, 하고 싶은 이유 등)</label>
+    <textarea id="editMemo" maxlength="200"></textarea>
+    <div class="row">
+      <button type="button" class="btn-del" id="btnDel">삭제</button>
+      <button type="button" class="btn-cancel" id="btnCancel">취소</button>
+      <button type="submit" class="btn-save">저장</button>
+    </div>
   </form>
 </div>
 <div class="toast" id="toast"></div>
@@ -120,6 +148,7 @@ const API_URL = (window.BUCKET_API || "");
       chk.setAttribute("aria-label", "완료 표시");
       chk.onclick = () => toggle(it);
       const body = document.createElement("div"); body.className = "body";
+      body.onclick = () => openEdit(it);
       const txt = document.createElement("div"); txt.className = "txt"; txt.textContent = it.text;
       body.appendChild(txt);
       const subBits = [];
@@ -172,6 +201,32 @@ const API_URL = (window.BUCKET_API || "");
     it.done = !it.done; render();
     send({action: "toggle", row: it.row, text: it.text, done: it.done}, it);
   }
+
+  let editing = null;
+  const sheetBg = $("sheetBg"), editText = $("editText"), editMemo = $("editMemo");
+  function openEdit(it){
+    if (it._busy) return;
+    editing = it; editText.value = it.text; editMemo.value = it.memo || "";
+    sheetBg.classList.add("open"); setTimeout(() => editText.focus(), 50);
+  }
+  function closeEdit(){ sheetBg.classList.remove("open"); editing = null; }
+  $("btnCancel").onclick = closeEdit;
+  sheetBg.onclick = (e) => { if (e.target === sheetBg) closeEdit(); };
+  $("btnDel").onclick = () => {
+    const it = editing; if (!it) return;
+    if (confirm(`‘${it.text}’ 항목을 지울까요?`)) { closeEdit(); send({action: "delete", row: it.row, text: it.text}, it); }
+  };
+  $("sheet").onsubmit = (e) => {
+    e.preventDefault();
+    const it = editing; if (!it) return;
+    const newText = editText.value.trim(), memo = editMemo.value.trim();
+    if (!newText) { toast("내용을 입력해 주세요."); return; }
+    closeEdit();
+    if (newText === it.text && memo === (it.memo || "")) return;
+    const oldText = it.text;
+    it.text = newText; it.memo = memo;
+    send({action: "edit", row: it.row, text: oldText, newText, memo}, it);
+  };
 
   inp.oninput = () => { addBtn.disabled = !inp.value.trim(); };
   $("form").onsubmit = async (ev) => {
